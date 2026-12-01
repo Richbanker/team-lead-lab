@@ -21,6 +21,15 @@ def task(number, *labels):
 
 
 class TaskStatusLinksTests(TestCase):
+    def test_goal_overflow_link_shows_only_open_goals(self):
+        goals = [task(number, "team:goal") for number in range(1, ROW_LIMIT + 2)]
+        output = section("Открытые цели", goals, REPO_URL)
+        link = re.search(r"\[Открыть полный список\]\(([^)]+)\)", output)
+        self.assertIsNotNone(link)
+        url = urlsplit(link.group(1))
+        self.assertEqual(url.path, "/Richbanker/team-lead-lab/issues")
+        self.assertEqual(parse_qs(url.query), {"q": ['is:issue is:open label:"team:goal"']})
+
     def test_overflow_links_apply_each_status_and_its_priority(self):
         statuses = [
             ("Блокеры", "status:blocked"),
