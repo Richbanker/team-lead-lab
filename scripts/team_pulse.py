@@ -147,6 +147,10 @@ def full_list_url(title, repo_url, kind):
     if kind == "pull":
         return f"{repo_url}/pulls"
 
+    if title == "Открытые цели":
+        query = urlencode({"q": 'is:issue is:open label:"team:goal"'})
+        return f"{repo_url}/issues?{query}"
+
     filters = ["is:issue", "is:open", 'label:"team:task"']
     for label, status in TASK_STATUS_LABELS:
         qualifier = f'label:"{label}"'
