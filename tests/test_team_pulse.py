@@ -127,6 +127,27 @@ class ReportTests(TestCase):
         self.assertIn(f"[Открыть полный список]({repo_url}/issues)", inactive_section)
 
 
+    def test_open_pull_section_limits_rows_and_preserves_total(self):
+        repo_url = "https://github.com/Richbanker/team-lead-lab"
+        github = Mock(web=repo_url)
+        github.issues.return_value = []
+        total = ROW_LIMIT + 1
+        github.pages.return_value = [
+            {"number": number, "title": f"PR {number}", "draft": number == 1}
+            for number in range(1, total + 1)
+        ]
+        now = datetime(2026, 11, 19, 13, tzinfo=timezone(timedelta(hours=3)))
+        report = render_report(github, now, "Сводка")
+        heading = f"### Открытые PR ({total})\n\n"
+        self.assertIn(heading, report)
+        pull_section = report.partition(heading)[2].partition("\n\n### ")[0]
+        self.assertEqual(pull_section.count(f"]({repo_url}/pull/"), ROW_LIMIT)
+        self.assertIn(f"[#1]({repo_url}/pull/1) PR 1 (черновик)", pull_section)
+        self.assertIn(f"[#{ROW_LIMIT}]({repo_url}/pull/{ROW_LIMIT}) PR {ROW_LIMIT}", pull_section)
+        self.assertNotIn(f"[#{total}](", pull_section)
+        self.assertIn(f"[Открыть полный список]({repo_url}/pulls)", pull_section)
+
+
 class GitHubTests(TestCase):
     def setUp(self):
         self.github = GitHub("Richbanker/team-lead-lab", "test-token")
