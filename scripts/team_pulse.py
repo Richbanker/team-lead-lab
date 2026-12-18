@@ -172,6 +172,7 @@ def section(title, items, repo_url, kind="issues"):
 
 
 def render_report(github, now, heading):
+    now = now.astimezone(moscow_timezone())
     cutoff = now - timedelta(hours=24)
     since = cutoff.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     goals = github.issues(state="open", labels="team:goal", sort="created", direction="asc")
