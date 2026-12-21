@@ -67,6 +67,25 @@ class TaskStatusLinksTests(TestCase):
                 self.assertEqual(parse_qs(url.query), {"q": [" ".join(qualifiers)]})
             excluded.append(f'-label:"{label}"')
 
+    def test_assignee_overflow_links_preserve_status_priority(self):
+        for title, qualifier in (
+            ("Назначены", "assignee:*"),
+            ("Без исполнителя", "no:assignee"),
+        ):
+            with self.subTest(title=title):
+                tasks = [task(number) for number in range(1, ROW_LIMIT + 2)]
+                output = section(title, tasks, REPO_URL)
+                link = re.search(r"\[Открыть полный список\]\(([^)]+)\)", output)
+                self.assertIsNotNone(link)
+                qualifiers = [
+                    "is:issue", "is:open", 'label:"team:task"',
+                    '-label:"status:blocked"', '-label:"status:in-review"',
+                    '-label:"status:in-progress"', '-label:"status:ready"',
+                    qualifier,
+                ]
+                self.assertEqual(parse_qs(urlsplit(link.group(1)).query),
+                                 {"q": [" ".join(qualifiers)]})
+
     def test_exact_limit_does_not_show_full_list_link(self):
         tasks = [task(number, "status:blocked") for number in range(1, ROW_LIMIT + 1)]
         output = section("Блокеры", tasks, REPO_URL)
