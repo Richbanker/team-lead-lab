@@ -158,6 +158,10 @@ def full_list_url(title, repo_url, kind):
             query = urlencode({"q": " ".join([*filters, qualifier])})
             return f"{repo_url}/issues?{query}"
         filters.append(f"-{qualifier}")
+    assignee_filter = {"Назначены": "assignee:*", "Без исполнителя": "no:assignee"}.get(title)
+    if assignee_filter:
+        query = urlencode({"q": " ".join([*filters, assignee_filter])})
+        return f"{repo_url}/issues?{query}"
     return f"{repo_url}/issues"
 
 
