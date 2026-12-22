@@ -101,3 +101,34 @@ class ReportCommandTests(TestCase):
             1, "<!-- team-pulse:2026-11-20:manual -->", preview, "2026-11-19T21:00:00Z",
         )
         self.assertEqual(output, github.publish.return_value + "\n")
+
+    def test_publication_ignores_overview_issues_from_other_authors(self):
+        github = Mock(owner="richbanker", web="https://github.com/Richbanker/team-lead-lab")
+        outsider = {"number": 2, "user": {"login": "visitor"}}
+        owner = {"number": 3, "user": {"login": "RICHBANKER"}}
+        github.issues.side_effect = [[outsider, owner], [], [], []]
+        github.pages.return_value = []
+        github.publish.return_value = "https://github.com/Richbanker/team-lead-lab/issues/3#issuecomment-1"
+
+        self.run_main(github, [])
+
+        github.publish.assert_called_once()
+        self.assertEqual(github.publish.call_args.args[0], 3)
+
+    def test_publication_refuses_missing_or_ambiguous_owner_overview(self):
+        outsider = {"number": 1, "user": {"login": "visitor"}}
+        owner_issues = [
+            {"number": 2, "user": {"login": "Richbanker"}},
+            {"number": 3, "user": {"login": "Richbanker"}},
+        ]
+        for issues in ([], [outsider], owner_issues):
+            with self.subTest(issues=issues):
+                github = Mock(owner="richbanker", web="https://github.com/Richbanker/team-lead-lab")
+                github.issues.return_value = issues
+
+                with self.assertRaisesRegex(RuntimeError, "exactly one open issue"):
+                    self.run_main(github, [])
+
+                github.issues.assert_called_once_with(state="open", labels="team:overview")
+                github.pages.assert_not_called()
+                github.publish.assert_not_called()
