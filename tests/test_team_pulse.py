@@ -227,3 +227,24 @@ class GitHubPublishTests(TestCase):
             self.read_comments,
             call(self.comments_url, "POST", {"body": self.report}),
         ])
+
+    def test_existing_report_on_second_page_is_not_duplicated(self):
+        next_page = f"{self.comments_url}?page=2&per_page=100"
+        existing = {
+            "id": 2,
+            "user": {"login": "github-actions[bot]"},
+            "body": self.report,
+            "html_url": self.comment_url,
+        }
+        unrelated = {
+            "id": 1,
+            "user": {"login": "visitor"},
+            "body": self.report,
+        }
+        self.github.request.side_effect = [
+            ([unrelated], f'<{next_page}>; rel="next"'),
+            ([existing], ""),
+        ]
+
+        self.assertEqual(self.github.publish(1, self.marker, self.report, self.day_start), self.comment_url)
+        self.assertEqual(self.github.request.call_args_list, [self.read_comments, call(next_page)])
