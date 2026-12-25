@@ -73,6 +73,7 @@ class ReportTests(TestCase):
                 issue(3, closed_at="2026-11-18T10:00:00Z", state_reason="completed"),
                 issue(4, closed_at="2026-11-18T09:59:59Z", state_reason="completed"),
                 issue(5, closed_at="2026-11-19T09:00:00Z", state_reason="not_planned"),
+                issue(7, closed_at="2026-11-19T10:00:01Z", state_reason="completed"),
             ],
         ]
         github.pages.return_value = [{"number": 6, "title": "Проверка", "draft": True}]
@@ -84,6 +85,7 @@ class ReportTests(TestCase):
         self.assertIn("/pull/6) Проверка (черновик)", report)
         self.assertNotIn("/issues/4", report)
         self.assertNotIn("/issues/5", report)
+        self.assertNotIn("/issues/7", report)
 
     def test_title_formatting_neutralizes_markup_and_mentions(self):
         self.assertEqual(markdown_text("@someone\n**wow** <img>"), r"&#64;someone \*\*wow\*\* &lt;img&gt;")
