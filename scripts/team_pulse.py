@@ -179,6 +179,7 @@ def render_report(github, now, heading):
     now = now.astimezone(moscow_timezone())
     cutoff = now - timedelta(hours=24)
     since = cutoff.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    until = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     goals = github.issues(state="open", labels="team:goal", sort="created", direction="asc")
     tasks = github.issues(state="open", labels="team:task", sort="created", direction="asc")
     inactive_since = (now.astimezone(timezone.utc) - timedelta(hours=48)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -188,7 +189,7 @@ def render_report(github, now, heading):
     )
     closed = github.issues(state="closed", labels="team:task", since=since)
     completed = sorted(
-        (issue for issue in closed if issue["state_reason"] == "completed" and issue["closed_at"] >= since),
+        (issue for issue in closed if issue["state_reason"] == "completed" and since <= issue["closed_at"] <= until),
         key=lambda issue: issue["closed_at"],
         reverse=True,
     )
